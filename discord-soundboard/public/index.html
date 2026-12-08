@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Soundboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ffb020'/><path d='M9 20v-8M14 24V8M19 20v-8M24 17v-2' stroke='%23141519' stroke-width='3' stroke-linecap='round'/></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <!-- Shown when nobody is logged in -->
+  <main id="login" class="login" hidden>
+    <div class="login-card">
+      <div class="logo" aria-hidden="true"></div>
+      <h1>Soundboard</h1>
+      <p>Log in with your Discord account to control the bot.</p>
+      <p id="login-message" class="login-message" hidden></p>
+      <a class="button primary" href="/auth/login">Log in with Discord</a>
+    </div>
+  </main>
+
+  <!-- The control panel -->
+  <div id="panel" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo small" aria-hidden="true"></div>
+        <div>
+          <h1>Soundboard</h1>
+          <p id="guild-name" class="muted"></p>
+        </div>
+      </div>
+      <div class="user">
+        <span id="live" class="live" title="Live updates"></span>
+        <img id="user-avatar" class="avatar" alt="" hidden>
+        <span id="user-name"></span>
+        <button id="logout" class="button ghost small" type="button">Log out</button>
+      </div>
+    </header>
+
+    <section class="deck" aria-label="Voice controls">
+      <div class="deck-row">
+        <div id="status" class="status" data-status="disconnected">
+          <span class="dot"></span><span id="status-text">Not in a voice channel</span>
+        </div>
+        <div class="channel-picker">
+          <label for="channel" class="visually-hidden">Voice channel</label>
+          <select id="channel"></select>
+          <button id="join" class="button" type="button">Join</button>
+          <button id="leave" class="button ghost" type="button">Leave</button>
+        </div>
+      </div>
+      <div class="deck-row">
+        <div id="now-playing" class="now-playing">
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="now-playing-text">Nothing playing</span>
+        </div>
+        <button id="stop" class="button danger" type="button" title="Stop (Esc)">■ Stop</button>
+      </div>
+    </section>
+
+    <div class="search">
+      <input id="search" type="search" placeholder="Search sounds" autocomplete="off" aria-label="Search sounds">
+      <kbd>/</kbd>
+    </div>
+
+    <main id="sounds" class="sounds"></main>
+    <p id="empty" class="empty" hidden></p>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
