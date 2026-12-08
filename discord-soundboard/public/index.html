@@ -66,6 +66,12 @@
 
     <main id="sounds" class="sounds"></main>
     <p id="empty" class="empty" hidden></p>
+
+    <form id="upload" class="upload">
+      <label for="upload-file">Add a sound <span>MP3, WAV, OGG, OPUS, FLAC, M4A, AAC, WebM or MP4 · max 25 MB</span></label>
+      <input id="upload-file" type="file" accept=".mp3,.wav,.ogg,.opus,.flac,.m4a,.aac,.webm,.mp4" required>
+      <button id="upload-button" class="button" type="submit">Upload</button>
+    </form>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

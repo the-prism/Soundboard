@@ -7,8 +7,6 @@ import { SoundLibrary } from './sounds.js';
 import { startWebServer } from './web/server.js';
 
 const sounds = new SoundLibrary(config.soundsDir, config.cacheDir, config.normalizeVolume);
-await sounds.start();
-console.log(`[sounds] ${sounds.list().length} sound(s) ready from ${config.soundsDir}`);
 
 const client = new Client({
   // Guilds: channels and the server itself. GuildVoiceStates: who is in which voice channel,
@@ -17,6 +15,8 @@ const client = new Client({
 });
 const soundboard = new Soundboard(client, config.guildId, sounds, config.allowedRoleId, config.volumeFile);
 await soundboard.loadSavedVolume();
+await sounds.start();
+console.log(`[sounds] ${sounds.list().length} sound(s) ready from ${config.soundsDir}`);
 handleCommands(client, soundboard, sounds, config);
 
 // View Channels + Connect + Speak
@@ -56,7 +56,7 @@ try {
   }
   process.exit(1);
 }
-const web = await startWebServer(soundboard, config);
+const web = await startWebServer(soundboard, sounds, config);
 console.log(`[web] control panel running at ${config.publicUrl}`);
 if (config.disableAuth) {
   console.warn('[web] DISABLE_AUTH is on: anyone who can reach the panel can control the bot.');

@@ -11,6 +11,7 @@ const els = {
   channel: $('channel'), join: $('join'), leave: $('leave'), stop: $('stop'),
   nowPlaying: $('now-playing'), nowPlayingText: $('now-playing-text'),
   search: $('search'), sounds: $('sounds'), empty: $('empty'), toast: $('toast'),
+  upload: $('upload'), uploadFile: $('upload-file'), uploadButton: $('upload-button'),
 };
 
 const LOGIN_MESSAGES = {
@@ -227,7 +228,7 @@ function applyFilter() {
     const folder = document.createElement('code');
     folder.textContent = 'sounds';
     els.empty.replaceChildren(
-      'No sounds yet. Drop audio files (mp3, wav, ogg, flac…) into the ', folder,
+      'No sounds yet. Upload one below or drop audio files into the ', folder,
       ' folder and they show up here automatically.',
     );
     els.empty.hidden = false;
@@ -307,6 +308,35 @@ els.join.addEventListener('click', async () => {
 });
 els.leave.addEventListener('click', () => post('/api/leave'));
 els.stop.addEventListener('click', () => post('/api/stop'));
+els.upload.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const file = els.uploadFile.files[0];
+  if (!file) return;
+
+  els.uploadButton.disabled = true;
+  els.uploadButton.textContent = 'Uploading…';
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await fetch('/api/sounds', { method: 'POST', body: form });
+    if (response.status === 401) {
+      showLogin();
+      return;
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      toast(data.error || `Upload failed (${response.status})`);
+      return;
+    }
+    els.upload.reset();
+    toast(`Uploaded ${data.sound.name}.`);
+  } catch {
+    toast("Can't reach the bot.");
+  } finally {
+    els.uploadButton.disabled = false;
+    els.uploadButton.textContent = 'Upload';
+  }
+});
 els.logout.addEventListener('click', async () => {
   await post('/auth/logout');
   showLogin();

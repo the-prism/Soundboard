@@ -105,11 +105,9 @@ export function handleCommands(
       }
       case 'volume': {
         const percent = interaction.options.getInteger('percent', true);
-        soundboard.setVolume(percent, actor);
-        await interaction.reply({
-          content: `Playback volume set to ${percent}%.`,
-          flags: MessageFlags.Ephemeral,
-        });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        await soundboard.setVolume(percent, actor);
+        await interaction.editReply(`Playback volume set to ${percent}%. It will apply to the next sound.`);
         return;
       }
       case 'panel': {

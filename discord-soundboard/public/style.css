@@ -161,6 +161,16 @@ select {
 .empty { color: var(--muted); text-align: center; padding: 40px 0; }
 .empty code { color: var(--text); background: var(--surface-2); padding: 2px 6px; border-radius: 6px; }
 
+/* ---------- sound upload ---------- */
+.upload {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin-top: 24px; padding: 14px 16px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+}
+.upload label { display: grid; gap: 2px; font-weight: 600; }
+.upload label span { color: var(--muted); font-size: 12px; font-weight: 400; }
+.upload input { min-width: 0; flex: 1; color: var(--muted); font: inherit; }
+
 /* ---------- toast ---------- */
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
@@ -177,6 +187,9 @@ select {
   .user #user-name { display: none; }
   .channel-picker, select { width: 100%; }
   .channel-picker .button { flex: 1; justify-content: center; }
+  .upload { align-items: stretch; }
+  .upload input { flex-basis: 100%; }
+  .upload .button { justify-content: center; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 }
 

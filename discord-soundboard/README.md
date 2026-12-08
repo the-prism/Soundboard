@@ -4,7 +4,7 @@ A Discord bot that joins a voice channel and plays sound clips, with a web page 
 
 - **Web panel**: pick a voice channel, join or leave, click a pad to play a sound, search, see who played what. It updates live in every open browser.
 - **Slash commands**: `/join`, `/leave`, `/play <sound>` (with suggestions as you type), `/stop`, `/volume <percent>`, `/panel`.
-- **Drop-in sounds**: put audio files in `sounds/`. They show up right away, with no restart.
+- **Add sounds**: upload audio files from the web panel or put them in `sounds/`. They show up right away, with no restart.
 - **Log in with Discord**: only members of your server (optionally only one role) can use the panel. People only see and control voice channels they could join themselves.
 
 Built with TypeScript, [discord.js](https://discord.js.org) + `@discordjs/voice` (which includes the DAVE end-to-end encryption that Discord has required for voice since March 2026), and [Fastify](https://fastify.dev) for the web server. The frontend is plain HTML/CSS/JS with no build step.
@@ -46,12 +46,12 @@ Open **<http://localhost:3000>**, log in, pick a voice channel, click **Join**, 
 
 ## 4. Adding sounds
 
-Drop files into `sounds/`. MP3, WAV, OGG, OPUS, FLAC, M4A, AAC and WebM all work.
+Upload audio from the bottom of the web panel (up to 25 MB per file), or drop files into `sounds/`. MP3, WAV, OGG, OPUS, FLAC, M4A, AAC, WebM and MP4 all work.
 
 - **Sub-folders become categories**: `sounds/memes/vine-boom.mp3` shows up as **vine boom** under **Memes**. Only one level of folders is read.
 - Underscores and dashes in file names become spaces.
-- When a file is added, the bot converts it once to Ogg/Opus (Discord's voice format) and evens out its loudness. Converted copies live in `.cache/sounds/`. Because of that, clips start playing almost instantly, with no transcoding at play time.
-- Playback starts at 25% volume unless a saved setting exists. Use `/volume percent:<0-100>` to change it; changes affect the current sound and future playback, and are saved in `.cache/volume` for the next run.
+- When a file is added, the bot converts it once to Ogg/Opus (Discord's voice format) and applies peak-safe static loudness adjustment. Converted copies live in `.cache/sounds/`. Because of that, clips start playing almost instantly, with no transcoding at play time.
+- Playback starts at 25% volume unless a saved setting exists. Use `/volume percent:<0-100>` to change it; the new level is saved in `.cache/volume` and applied to sounds after they are converted. A currently playing sound keeps its current level.
 - Pressing a new sound interrupts the one that's playing.
 
 ## 5. Running it for real
@@ -113,7 +113,6 @@ Login sessions are kept in memory, so restarting the bot logs everyone out. Logg
 
 ## 9. Ideas for next steps
 
-- Upload sounds from the web page (`@fastify/multipart`)
 - Let sounds overlap by mixing PCM streams instead of replacing the current one
 - Favourites, recently played, or keyboard shortcuts for pads
 - Leave automatically when everyone else has left the channel
