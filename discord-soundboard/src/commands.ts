@@ -19,6 +19,17 @@ export const commands = [
       option.setName('sound').setDescription('Sound to play').setRequired(true).setAutocomplete(true),
     ),
   new SlashCommandBuilder().setName('stop').setDescription('Stop the sound that is playing'),
+  new SlashCommandBuilder()
+    .setName('volume')
+    .setDescription('Set sound playback volume')
+    .addIntegerOption((option) =>
+      option
+        .setName('percent')
+        .setDescription('Volume from 0 to 100 percent')
+        .setMinValue(0)
+        .setMaxValue(100)
+        .setRequired(true),
+    ),
   new SlashCommandBuilder().setName('panel').setDescription('Get the link to the web control panel'),
 ].map((command) => command.toJSON());
 
@@ -90,6 +101,15 @@ export function handleCommands(
       case 'stop': {
         soundboard.stop(actor);
         await interaction.reply({ content: 'Stopped.', flags: MessageFlags.Ephemeral });
+        return;
+      }
+      case 'volume': {
+        const percent = interaction.options.getInteger('percent', true);
+        soundboard.setVolume(percent, actor);
+        await interaction.reply({
+          content: `Playback volume set to ${percent}%.`,
+          flags: MessageFlags.Ephemeral,
+        });
         return;
       }
       case 'panel': {

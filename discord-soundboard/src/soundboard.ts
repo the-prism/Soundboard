@@ -1,5 +1,7 @@
 import { EventEmitter } from 'node:events';
-import { createReadStream } from 'node:fs';
+import { createReadStream, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import {
   AudioPlayerStatus,
   NoSubscriberBehavior,
@@ -10,6 +12,7 @@ import {
   entersState,
   getVoiceConnection,
   joinVoiceChannel,
+  type AudioResource,
   type VoiceConnection,
 } from '@discordjs/voice';
 import {
@@ -58,12 +61,15 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
   });
   private readonly watchedConnections = new WeakSet<VoiceConnection>();
   private nowPlaying: NowPlaying | null = null;
+  private currentResource: AudioResource<NowPlaying> | null = null;
+  private volume = 0.25;
 
   constructor(
     private readonly client: Client,
     private readonly guildId: string,
     private readonly sounds: SoundLibrary,
     private readonly allowedRoleId: string | null,
+    private readonly volumeFile: string,
   ) {
     super();
 
@@ -75,6 +81,7 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
         oldState.resource.metadata === this.nowPlaying
       ) {
         this.nowPlaying = null;
+        this.currentResource = null;
         this.emit('change');
       }
     });
@@ -90,6 +97,23 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
     client.on(Events.ChannelCreate, (channel) => changedInGuild(channel.guildId));
     client.on(Events.ChannelDelete, (channel) => changedInGuild('guildId' in channel ? channel.guildId : null));
     client.on(Events.ChannelUpdate, (_old, channel) => changedInGuild('guildId' in channel ? channel.guildId : null));
+  }
+
+  async loadSavedVolume(): Promise<void> {
+    let saved: string;
+    try {
+      saved = await readFile(this.volumeFile, 'utf8');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw err;
+    }
+
+    const percent = Number(saved.trim());
+    if (!saved.trim() || !Number.isInteger(percent) || percent < 0 || percent > 100) {
+      throw new Error(`Invalid saved volume in ${this.volumeFile}; expected a whole number from 0 to 100.`);
+    }
+    this.volume = percent / 100;
+    console.log(`[voice] restored playback volume to ${percent}%`);
   }
 
   // ---------------------------------------------------------------- actions
@@ -141,20 +165,43 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
     this.assertActorCanUseCurrentChannel(actor);
 
     const nowPlaying: NowPlaying = { soundId: sound.id, name: sound.name, by: actor?.name ?? 'Web panel' };
-    // The cached file is already Ogg/Opus: no FFmpeg, no re-encoding, minimal delay.
+    // The cached Ogg/Opus file gets volume adjustment during playback without FFmpeg.
     const resource = createAudioResource(createReadStream(sound.file), {
       inputType: StreamType.OggOpus,
+      inlineVolume: true,
       metadata: nowPlaying,
     });
+    if (!resource.volume) throw new Error('Inline playback volume is unavailable.');
+    resource.volume.setVolume(this.volume);
     this.nowPlaying = nowPlaying;
+    this.currentResource = resource;
     this.player.play(resource); // Replaces whatever was playing.
     this.emit('change');
     return nowPlaying;
   }
 
+  setVolume(percent: number, actor: Actor): void {
+    if (!Number.isInteger(percent) || percent < 0 || percent > 100) {
+      throw new UserError('Volume must be a whole number from 0 to 100.');
+    }
+    this.assertActorCanUseCurrentChannel(actor);
+    const nextVolume = percent / 100;
+    const tempFile = `${this.volumeFile}.tmp`;
+    mkdirSync(path.dirname(this.volumeFile), { recursive: true });
+    writeFileSync(tempFile, `${percent}\n`, 'utf8');
+    renameSync(tempFile, this.volumeFile);
+    this.volume = nextVolume;
+    if (this.currentResource) {
+      const volume = this.currentResource.volume;
+      if (!volume) throw new Error('Inline playback volume is unavailable.');
+      volume.setVolume(nextVolume);
+    }
+  }
+
   stop(actor: Actor): void {
     if (this.connection()) this.assertActorCanUseCurrentChannel(actor);
     this.nowPlaying = null;
+    this.currentResource = null;
     this.player.stop(true);
     this.emit('change');
   }
@@ -258,6 +305,7 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
       if (oldState.status !== newState.status) this.emit('change');
       if (newState.status === VoiceConnectionStatus.Destroyed) {
         this.nowPlaying = null;
+        this.currentResource = null;
         this.player.stop(true);
       }
     });

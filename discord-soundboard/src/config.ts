@@ -46,6 +46,7 @@ export const config = {
 
   soundsDir: path.resolve(read('SOUNDS_DIR') || 'sounds'),
   cacheDir: path.resolve(read('CACHE_DIR') || '.cache/sounds'),
+  volumeFile: path.resolve(read('VOLUME_FILE') || '.cache/volume'),
   /** Even out loudness so quiet and loud clips play at a similar volume. */
   normalizeVolume: flag('NORMALIZE_VOLUME', true),
 };

@@ -3,7 +3,7 @@
 A Discord bot that joins a voice channel and plays sound clips, with a web page to control it.
 
 - **Web panel**: pick a voice channel, join or leave, click a pad to play a sound, search, see who played what. It updates live in every open browser.
-- **Slash commands**: `/join`, `/leave`, `/play <sound>` (with suggestions as you type), `/stop`, `/panel`.
+- **Slash commands**: `/join`, `/leave`, `/play <sound>` (with suggestions as you type), `/stop`, `/volume <percent>`, `/panel`.
 - **Drop-in sounds**: put audio files in `sounds/`. They show up right away, with no restart.
 - **Log in with Discord**: only members of your server (optionally only one role) can use the panel. People only see and control voice channels they could join themselves.
 
@@ -51,6 +51,7 @@ Drop files into `sounds/`. MP3, WAV, OGG, OPUS, FLAC, M4A, AAC and WebM all work
 - **Sub-folders become categories**: `sounds/memes/vine-boom.mp3` shows up as **vine boom** under **Memes**. Only one level of folders is read.
 - Underscores and dashes in file names become spaces.
 - When a file is added, the bot converts it once to Ogg/Opus (Discord's voice format) and evens out its loudness. Converted copies live in `.cache/sounds/`. Because of that, clips start playing almost instantly, with no transcoding at play time.
+- Playback starts at 25% volume unless a saved setting exists. Use `/volume percent:<0-100>` to change it; changes affect the current sound and future playback, and are saved in `.cache/volume` for the next run.
 - Pressing a new sound interrupts the one that's playing.
 
 ## 5. Running it for real
@@ -79,6 +80,7 @@ The bot needs to stay running while it's in a voice channel, so run it on an alw
 | `PORT`, `HOST` | Where the web server listens (default `3000`, `0.0.0.0`) |
 | `DISABLE_AUTH` | `true` skips the login. Only for testing on your own machine |
 | `SOUNDS_DIR`, `CACHE_DIR` | Folders for your clips and their converted copies |
+| `VOLUME_FILE` | File used to persist playback volume (default `.cache/volume`) |
 | `NORMALIZE_VOLUME` | `false` keeps each clip's original loudness |
 
 ## 7. How the code is organised
@@ -112,7 +114,6 @@ Login sessions are kept in memory, so restarting the bot logs everyone out. Logg
 ## 9. Ideas for next steps
 
 - Upload sounds from the web page (`@fastify/multipart`)
-- A volume slider (`createAudioResource(..., { inlineVolume: true })`; needs `npm install opusscript`)
 - Let sounds overlap by mixing PCM streams instead of replacing the current one
 - Favourites, recently played, or keyboard shortcuts for pads
 - Leave automatically when everyone else has left the channel

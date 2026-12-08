@@ -15,7 +15,8 @@ const client = new Client({
   // which is also what voice connections need. Neither is a privileged intent.
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
 });
-const soundboard = new Soundboard(client, config.guildId, sounds, config.allowedRoleId);
+const soundboard = new Soundboard(client, config.guildId, sounds, config.allowedRoleId, config.volumeFile);
+await soundboard.loadSavedVolume();
 handleCommands(client, soundboard, sounds, config);
 
 // View Channels + Connect + Speak
