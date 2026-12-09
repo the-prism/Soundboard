@@ -23,6 +23,16 @@ function flag(name: string, fallback: boolean): boolean {
   return ['1', 'true', 'yes', 'on'].includes(value);
 }
 
+function percentage(name: string, fallback: number): number {
+  const value = read(name);
+  if (!value) return fallback;
+  const percent = Number(value);
+  if (!Number.isInteger(percent) || percent < 0 || percent > 100) {
+    throw new Error(`${name} must be a whole number from 0 to 100.`);
+  }
+  return percent;
+}
+
 const disableAuth = flag('DISABLE_AUTH', false);
 const port = Number(read('PORT') || 3000);
 
@@ -46,7 +56,8 @@ export const config = {
 
   soundsDir: path.resolve(read('SOUNDS_DIR') || 'sounds'),
   cacheDir: path.resolve(read('CACHE_DIR') || '.cache/sounds'),
-  volumeFile: path.resolve(read('VOLUME_FILE') || '.cache/volume'),
+  enableFileUpload: flag('ENABLE_FILE_UPLOAD', true),
+  globalVolume: percentage('GLOBAL_VOLUME', 25),
   /** Even out loudness so quiet and loud clips play at a similar volume. */
   normalizeVolume: flag('NORMALIZE_VOLUME', true),
 };

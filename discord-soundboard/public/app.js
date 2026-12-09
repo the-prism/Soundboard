@@ -62,6 +62,7 @@ function showLogin(reason) {
 
 function showPanel(me) {
   els.userName.textContent = me.user.name;
+  els.upload.hidden = !me.fileUploadEnabled;
   if (me.user.avatarUrl) {
     els.userAvatar.src = me.user.avatarUrl;
     els.userAvatar.hidden = false;

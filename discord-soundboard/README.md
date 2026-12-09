@@ -3,7 +3,7 @@
 A Discord bot that joins a voice channel and plays sound clips, with a web page to control it.
 
 - **Web panel**: pick a voice channel, join or leave, click a pad to play a sound, search, see who played what. It updates live in every open browser.
-- **Slash commands**: `/join`, `/leave`, `/play <sound>` (with suggestions as you type), `/stop`, `/volume <percent>`, `/panel`.
+- **Slash commands**: `/join`, `/leave`, `/play <sound>` (with suggestions as you type), `/stop`, `/panel`.
 - **Add sounds**: upload audio files from the web panel or put them in `sounds/`. They show up right away, with no restart.
 - **Log in with Discord**: only members of your server (optionally only one role) can use the panel. People only see and control voice channels they could join themselves.
 
@@ -46,12 +46,12 @@ Open **<http://localhost:3000>**, log in, pick a voice channel, click **Join**, 
 
 ## 4. Adding sounds
 
-Upload audio from the bottom of the web panel (up to 25 MB per file), or drop files into `sounds/`. MP3, WAV, OGG, OPUS, FLAC, M4A, AAC, WebM and MP4 all work.
+When `ENABLE_FILE_UPLOAD=true`, upload audio from the bottom of the web panel (up to 25 MB per file), or drop files into `sounds/`. Set it to `false` to disable web uploads; adding files directly to `sounds/` remains available. MP3, WAV, OGG, OPUS, FLAC, M4A, AAC, WebM and MP4 all work.
 
 - **Sub-folders become categories**: `sounds/memes/vine-boom.mp3` shows up as **vine boom** under **Memes**. Only one level of folders is read.
 - Underscores and dashes in file names become spaces.
 - When a file is added, the bot converts it once to Ogg/Opus (Discord's voice format) and applies peak-safe static loudness adjustment. Converted copies live in `.cache/sounds/`. Because of that, clips start playing almost instantly, with no transcoding at play time.
-- Playback starts at 25% volume unless a saved setting exists. Use `/volume percent:<0-100>` to change it; the new level is saved in `.cache/volume` and applied to sounds after they are converted. A currently playing sound keeps its current level.
+- Playback volume is set globally by `GLOBAL_VOLUME` (0–100 percent, default 25) and applied to sounds after they are converted. Change it in `.env` and restart the bot; a currently playing sound keeps its current level.
 - Pressing a new sound interrupts the one that's playing.
 
 ## 5. Running it for real
@@ -80,7 +80,8 @@ The bot needs to stay running while it's in a voice channel, so run it on an alw
 | `PORT`, `HOST` | Where the web server listens (default `3000`, `0.0.0.0`) |
 | `DISABLE_AUTH` | `true` skips the login. Only for testing on your own machine |
 | `SOUNDS_DIR`, `CACHE_DIR` | Folders for your clips and their converted copies |
-| `VOLUME_FILE` | File used to persist playback volume (default `.cache/volume`) |
+| `ENABLE_FILE_UPLOAD` | `false` disables web-panel uploads (default `true`) |
+| `GLOBAL_VOLUME` | Global playback volume, a whole number from 0 to 100 (default `25`) |
 | `NORMALIZE_VOLUME` | `false` keeps each clip's original loudness |
 
 ## 7. How the code is organised

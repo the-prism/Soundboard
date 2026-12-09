@@ -26,9 +26,11 @@ export async function startWebServer(
 ) {
   const app = Fastify({ trustProxy: true });
   await app.register(fastifyCookie);
-  await app.register(fastifyMultipart, {
-    limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 0, parts: 1 },
-  });
+  if (config.enableFileUpload) {
+    await app.register(fastifyMultipart, {
+      limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 0, parts: 1 },
+    });
+  }
   await app.register(fastifyWebsocket);
   await app.register(fastifyStatic, { root: publicDir });
   app.decorateRequest('user', null);
@@ -61,6 +63,7 @@ export async function startWebServer(
   app.get('/api/me', async (request) => ({
     user: await currentUser(request),
     authDisabled: config.disableAuth,
+    fileUploadEnabled: config.enableFileUpload,
   }));
 
   app.get('/api/state', { preValidation: requireAuth }, async (request) =>
@@ -103,12 +106,14 @@ export async function startWebServer(
     return { ok: true };
   });
 
-  app.post('/api/sounds', { preValidation: requireAuth }, async (request) => {
-    const file = await request.file();
-    if (!file) throw new SoundUploadError('Choose an audio file to upload.');
-    const sound = await sounds.uploadSound(file.filename, file.file);
-    return { sound: { id: sound.id, name: sound.name, category: sound.category } };
-  });
+  if (config.enableFileUpload) {
+    app.post('/api/sounds', { preValidation: requireAuth }, async (request) => {
+      const file = await request.file();
+      if (!file) throw new SoundUploadError('Choose an audio file to upload.');
+      const sound = await sounds.uploadSound(file.filename, file.file);
+      return { sound: { id: sound.id, name: sound.name, category: sound.category } };
+    });
+  }
 
   // ------------------------------------------------------------ live state
 
