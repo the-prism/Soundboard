@@ -23,6 +23,8 @@ import {
 } from 'discord.js';
 import type { SoundLibrary } from './sounds.js';
 
+const OPUS_SILENCE_FRAME = Buffer.from([0xf8, 0xff, 0xfe]);
+
 /** Who triggered an action. `null` means a trusted caller (web panel with DISABLE_AUTH). */
 export type Actor = { id: string; name: string } | null;
 
@@ -158,10 +160,13 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
   }
 
   stop(actor: Actor): void {
-    if (this.connection()) this.assertActorCanUseCurrentChannel(actor);
+    const connection = this.connection();
+    if (connection) this.assertActorCanUseCurrentChannel(actor);
     this.nowPlaying = null;
     this.sounds.setActiveCacheFile(null);
     this.player.stop(true);
+    // Replace any packet already prepared for the connection's next dispatch.
+    connection?.prepareAudioPacket(OPUS_SILENCE_FRAME);
     void this.sounds.rescan();
     this.emit('change');
   }
