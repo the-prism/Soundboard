@@ -20,8 +20,14 @@ const soundboard = new Soundboard(
   config.allowedRoleId,
   config.globalVolume,
   config.emptyChannelTimeoutSeconds,
+  config.joinSoundId,
 );
 await sounds.start();
+if (config.joinSoundId && !sounds.get(config.joinSoundId)) {
+  throw new Error(
+    `JOIN_SOUND "${config.joinSoundId}" does not match an available sound ID. Use the file path without its extension (for example "memes/airhorn"), or leave it blank.`,
+  );
+}
 console.log(`[sounds] ${sounds.list().length} sound(s) ready from ${config.soundsDir}`);
 handleCommands(client, soundboard, sounds, config);
 

@@ -69,6 +69,7 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
     private readonly allowedRoleId: string | null,
     globalVolume: number,
     private readonly emptyChannelTimeoutSeconds: number,
+    private readonly joinSoundId: string | null,
   ) {
     super();
     sounds.setPlaybackVolume(globalVolume);
@@ -132,11 +133,12 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
 
     try {
       await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
-      this.checkEmptyChannel();
     } catch {
       if (connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
       throw new UserError(`Couldn't connect to ${channel.name}. Check the bot's logs.`);
     }
+    if (this.joinSoundId) this.startPlayback(this.joinSoundId, 'Auto-join');
+    this.checkEmptyChannel();
   }
 
   leave(actor: Actor): void {
@@ -148,12 +150,15 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
   }
 
   play(soundId: string, actor: Actor): NowPlaying {
-    const sound = this.sounds.get(soundId);
-    if (!sound) throw new UserError('That sound no longer exists.');
     if (!this.connection()) throw new UserError('Pick a voice channel and join it first.');
     this.assertActorCanUseCurrentChannel(actor);
+    return this.startPlayback(soundId, actor?.name ?? 'Web panel');
+  }
 
-    const nowPlaying: NowPlaying = { soundId: sound.id, name: sound.name, by: actor?.name ?? 'Web panel' };
+  private startPlayback(soundId: string, by: string): NowPlaying {
+    const sound = this.sounds.get(soundId);
+    if (!sound) throw new UserError('That sound no longer exists.');
+    const nowPlaying: NowPlaying = { soundId: sound.id, name: sound.name, by };
     // The cache already contains the selected volume, so playback only demuxes Opus packets.
     const resource = createAudioResource(createReadStream(sound.file), {
       inputType: StreamType.OggOpus,

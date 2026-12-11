@@ -5,6 +5,7 @@ A Discord bot that joins a voice channel and plays sound clips, with a web page 
 - **Web panel**: pick a voice channel, join or leave, click a pad to play a sound, search, see who played what. It updates live in every open browser.
 - **Slash commands**: `/join`, `/leave`, `/play <sound>` (with suggestions as you type), `/stop`, `/panel`.
 - **Add sounds**: upload audio files from the web panel or put them in `sounds/`. They show up right away, with no restart.
+- **Join sound**: optionally configure a sound to play whenever the bot joins a voice channel.
 - **Log in with Discord**: only members of your server (optionally only one role) can use the panel. People only see and control voice channels they could join themselves.
 - **Leave empty channels**: the bot leaves 30 seconds after it is the only member in its voice channel.
 
@@ -85,6 +86,7 @@ The bot needs to stay running while it's in a voice channel, so run it on an alw
 | `GLOBAL_VOLUME` | Global playback volume, a whole number from 0 to 100 (default `25`) |
 | `NORMALIZE_VOLUME` | `false` keeps each clip's original loudness |
 | `EMPTY_CHANNEL_TIMEOUT_SECONDS` | Seconds alone before the bot leaves (default `30`; whole number from `1` to `2147483`) |
+| `JOIN_SOUND` | Optional sound ID to play on joining; leave blank to disable (for example `memes/airhorn`, without the file extension) |
 
 ## 7. How the code is organised
 

@@ -71,6 +71,8 @@ export const config = {
   /** Even out loudness so quiet and loud clips play at a similar volume. */
   normalizeVolume: flag('NORMALIZE_VOLUME', true),
   emptyChannelTimeoutSeconds: positiveSeconds('EMPTY_CHANNEL_TIMEOUT_SECONDS', 30),
+  /** Optional sound ID to play after joining a voice channel. */
+  joinSoundId: read('JOIN_SOUND') || null,
 };
 
 export type Config = typeof config;
