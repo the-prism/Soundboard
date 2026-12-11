@@ -59,6 +59,7 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
     behaviors: { noSubscriber: NoSubscriberBehavior.Stop },
   });
   private readonly watchedConnections = new WeakSet<VoiceConnection>();
+  private emptyChannelTimer: NodeJS.Timeout | null = null;
   private nowPlaying: NowPlaying | null = null;
 
   constructor(
@@ -67,6 +68,7 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
     private readonly sounds: SoundLibrary,
     private readonly allowedRoleId: string | null,
     globalVolume: number,
+    private readonly emptyChannelTimeoutSeconds: number,
   ) {
     super();
     sounds.setPlaybackVolume(globalVolume);
@@ -92,7 +94,10 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
     const changedInGuild = (guildId: string | null | undefined) => {
       if (guildId === this.guildId) this.emit('change');
     };
-    client.on(Events.VoiceStateUpdate, (_old, state) => changedInGuild(state.guild.id));
+    client.on(Events.VoiceStateUpdate, (_old, state) => {
+      changedInGuild(state.guild.id);
+      if (state.guild.id === this.guildId) this.checkEmptyChannel();
+    });
     client.on(Events.ChannelCreate, (channel) => changedInGuild(channel.guildId));
     client.on(Events.ChannelDelete, (channel) => changedInGuild('guildId' in channel ? channel.guildId : null));
     client.on(Events.ChannelUpdate, (_old, channel) => changedInGuild('guildId' in channel ? channel.guildId : null));
@@ -127,6 +132,7 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
 
     try {
       await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
+      this.checkEmptyChannel();
     } catch {
       if (connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
       throw new UserError(`Couldn't connect to ${channel.name}. Check the bot's logs.`);
@@ -137,6 +143,7 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
     const connection = this.connection();
     if (!connection) throw new UserError("I'm not in a voice channel.");
     this.assertActorCanUseCurrentChannel(actor);
+    this.clearEmptyChannelTimer();
     connection.destroy();
   }
 
@@ -262,13 +269,61 @@ export class Soundboard extends EventEmitter<{ change: [] }> {
     if (channel?.type === ChannelType.GuildVoice) this.assertActorCanUse(channel, actor);
   }
 
+  private clearEmptyChannelTimer(): void {
+    if (this.emptyChannelTimer) {
+      clearTimeout(this.emptyChannelTimer);
+      this.emptyChannelTimer = null;
+    }
+  }
+
+  private checkEmptyChannel(): void {
+    const connection = this.connection();
+    const channelId = connection?.joinConfig.channelId;
+    const guild = this.client.guilds.cache.get(this.guildId);
+    if (!connection || !channelId || !guild) {
+      this.clearEmptyChannelTimer();
+      return;
+    }
+
+    const hasOtherMember = [...guild.voiceStates.cache.values()].some(
+      (state) => state.channelId === channelId && state.id !== this.client.user?.id,
+    );
+    if (hasOtherMember) {
+      this.clearEmptyChannelTimer();
+      return;
+    }
+
+    if (this.emptyChannelTimer) return;
+    this.emptyChannelTimer = setTimeout(() => {
+      this.emptyChannelTimer = null;
+
+      const current = this.connection();
+      if (current?.joinConfig.channelId !== channelId) {
+        this.checkEmptyChannel();
+        return;
+      }
+
+      const stillEmpty = ![...guild.voiceStates.cache.values()].some(
+        (state) => state.channelId === channelId && state.id !== this.client.user?.id,
+      );
+      if (stillEmpty) {
+        console.log(`[voice] leaving empty voice channel ${channelId} after 30 seconds`);
+        current.destroy();
+      } else {
+        this.checkEmptyChannel();
+      }
+    }, this.emptyChannelTimeoutSeconds * 1_000);
+  }
+
   private watchConnection(connection: VoiceConnection): void {
     if (this.watchedConnections.has(connection)) return;
     this.watchedConnections.add(connection);
 
     connection.on('stateChange', (oldState, newState) => {
       if (oldState.status !== newState.status) this.emit('change');
+      if (newState.status === VoiceConnectionStatus.Ready) this.checkEmptyChannel();
       if (newState.status === VoiceConnectionStatus.Destroyed) {
+        this.clearEmptyChannelTimer();
         this.nowPlaying = null;
         this.sounds.setActiveCacheFile(null);
         this.player.stop(true);

@@ -33,6 +33,16 @@ function percentage(name: string, fallback: number): number {
   return percent;
 }
 
+function positiveSeconds(name: string, fallback: number): number {
+  const value = read(name);
+  if (!value) return fallback;
+  const seconds = Number(value);
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 2_147_483) {
+    throw new Error(`${name} must be a whole number from 1 to 2147483.`);
+  }
+  return seconds;
+}
+
 const disableAuth = flag('DISABLE_AUTH', false);
 const port = Number(read('PORT') || 3000);
 
@@ -60,6 +70,7 @@ export const config = {
   globalVolume: percentage('GLOBAL_VOLUME', 25),
   /** Even out loudness so quiet and loud clips play at a similar volume. */
   normalizeVolume: flag('NORMALIZE_VOLUME', true),
+  emptyChannelTimeoutSeconds: positiveSeconds('EMPTY_CHANNEL_TIMEOUT_SECONDS', 30),
 };
 
 export type Config = typeof config;

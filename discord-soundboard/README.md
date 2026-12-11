@@ -6,6 +6,7 @@ A Discord bot that joins a voice channel and plays sound clips, with a web page 
 - **Slash commands**: `/join`, `/leave`, `/play <sound>` (with suggestions as you type), `/stop`, `/panel`.
 - **Add sounds**: upload audio files from the web panel or put them in `sounds/`. They show up right away, with no restart.
 - **Log in with Discord**: only members of your server (optionally only one role) can use the panel. People only see and control voice channels they could join themselves.
+- **Leave empty channels**: the bot leaves 30 seconds after it is the only member in its voice channel.
 
 Built with TypeScript, [discord.js](https://discord.js.org) + `@discordjs/voice` (which includes the DAVE end-to-end encryption that Discord has required for voice since March 2026), and [Fastify](https://fastify.dev) for the web server. The frontend is plain HTML/CSS/JS with no build step.
 
@@ -83,6 +84,7 @@ The bot needs to stay running while it's in a voice channel, so run it on an alw
 | `ENABLE_FILE_UPLOAD` | `false` disables web-panel uploads (default `true`) |
 | `GLOBAL_VOLUME` | Global playback volume, a whole number from 0 to 100 (default `25`) |
 | `NORMALIZE_VOLUME` | `false` keeps each clip's original loudness |
+| `EMPTY_CHANNEL_TIMEOUT_SECONDS` | Seconds alone before the bot leaves (default `30`; whole number from `1` to `2147483`) |
 
 ## 7. How the code is organised
 
@@ -116,4 +118,3 @@ Login sessions are kept in memory, so restarting the bot logs everyone out. Logg
 
 - Let sounds overlap by mixing PCM streams instead of replacing the current one
 - Favourites, recently played, or keyboard shortcuts for pads
-- Leave automatically when everyone else has left the channel

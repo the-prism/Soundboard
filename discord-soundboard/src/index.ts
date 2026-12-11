@@ -13,7 +13,14 @@ const client = new Client({
   // which is also what voice connections need. Neither is a privileged intent.
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
 });
-const soundboard = new Soundboard(client, config.guildId, sounds, config.allowedRoleId, config.globalVolume);
+const soundboard = new Soundboard(
+  client,
+  config.guildId,
+  sounds,
+  config.allowedRoleId,
+  config.globalVolume,
+  config.emptyChannelTimeoutSeconds,
+);
 await sounds.start();
 console.log(`[sounds] ${sounds.list().length} sound(s) ready from ${config.soundsDir}`);
 handleCommands(client, soundboard, sounds, config);
